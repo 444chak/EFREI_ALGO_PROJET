@@ -150,7 +150,7 @@ Pour les paires, on utilise le fait que deux objets ne peuvent se toucher que si
 | Toutes les paires | O(n²) | O(n) si bien répartis, O(n²) au pire | O(n log n) en moyenne |
 | Mémoire | O(1) | O(n + cases) | O(n) |
 
-Le pire cas de la grille se produit quand tout le monde s'entasse dans quelques cases, car on retombe alors sur la force brute à l'intérieur de ces cases. Les scènes "en amas" mesurées plus loin s'en approchent.
+Le pire cas de la grille se produit quand tout le monde s'entasse dans quelques cases, car on retombe alors sur la force brute à l'intérieur de ces cases. La partie 8.3 montre que, dans les scènes en amas, c'est surtout la recherche des plus proches depuis une zone vide qui s'en approche.
 
 ---
 
@@ -231,7 +231,7 @@ Je l'ai vérifié par une petite expérience. En remplaçant ces "if" par des fo
 
 ### 8.3 k plus proches voisins
 
-Les deux structures se distinguent nettement sur cette opération (k = 10).
+Les deux structures se distinguent nettement sur cette opération (k = 10). Dans le banc principal, les points de requête sont tirés au hasard dans tout le monde.
 
 | Scène, 100 000 objets | Force brute | Grille | Quadtree |
 | --- | --- | --- | --- |
@@ -240,13 +240,22 @@ Les deux structures se distinguent nettement sur cette opération (k = 10).
 
 Quand les objets sont bien répartis, la grille est la plus rapide. Elle examine environ 29 objets par requête, que la scène en compte 20 000 ou 100 000, ce qui en fait un O(1) en pratique, car un ou deux anneaux de cases suffisent toujours.
 
-En amas, la grille perd cet avantage. Ses cases ont été dimensionnées pour la densité moyenne, alors qu'un amas est beaucoup plus dense, et une case dans un amas contient des dizaines d'objets qu'il faut tous examiner. Elle fait alors environ 3 000 tests par requête au lieu de 29. Le quadtree s'est découpé plus finement là où c'est dense et reste autour de 4 µs, ce qui le rend 12 fois plus rapide que la grille dans ce cas.
+En amas, le résultat s'inverse en moyenne. La grille examine environ 3 000 objets par requête et devient 12 fois plus lente que le quadtree.
 
 ![k plus proches voisins : temps](results/plots/MR-ANDERSON_20261127-090618_full/temps_knn_us.png)
 
 Le graphique du nombre de tests montre le même effet. En uniforme, la courbe de la grille est plate, et en amas, elle remonte vers celle de la force brute.
 
 ![k plus proches voisins : nombre de tests](results/plots/MR-ANDERSON_20261127-090618_full/tests_knn_tests.png)
+
+En testant la démo Unity, j'ai pourtant observé l'inverse en plaçant la souris dans un amas. La différence vient de l'endroit d'où part la requête. Comme les points du banc sont tirés dans tout le monde, la plupart tombent dans le vide entre les amas. J'ai donc ajouté une mesure qui compare ces requêtes à des requêtes faites dans un amas, à moins d'une unité d'un objet (`dotnet run -c Release --project dotnet/SpatialBench -- knn-amas`).
+
+| Scène en amas, 10 plus proches | Grille, n'importe où | Quadtree, n'importe où | Grille, dans un amas | Quadtree, dans un amas |
+| --- | --- | --- | --- | --- |
+| 20 000 objets | 12,9 µs (939 tests) | **3,5 µs** (273 tests) | **1,05 µs** (67 tests) | 3,9 µs (315 tests) |
+| 100 000 objets | 56 µs (2 974 tests) | **5,4 µs** (526 tests) | **1,2 µs** (69 tests) | 7,0 µs (665 tests) |
+
+Dans un amas, la grille redevient la plus rapide, de 4 à 6 fois devant le quadtree, avec une soixantaine de tests par requête. Elle ne s'effondre que lorsque la requête part d'une zone vide. Elle doit alors parcourir des anneaux de cases de plus en plus larges avant de trouver 10 objets, puis, une fois l'amas atteint, examiner tout ce qui se trouve à cette distance, soit des milliers d'objets. Le quadtree élimine les grandes zones vides d'un coup, d'où son avantage dans ce cas.
 
 ### 8.4 Construction et mise à jour
 
@@ -303,7 +312,7 @@ Construction (temps) :
 
 La force brute donne une pente de 2,00 pour les paires, ce qui correspond exactement au O(n²) attendu et confirme que la méthode de mesure est fiable.
 
-La grille se comporte en O(n) pour les paires et en O(1) pour les k plus proches tant que les objets sont bien répartis. En amas, sa pente pour les k plus proches monte à 0,67, ce qui l'éloigne du O(1) et la rapproche de la force brute. C'est le pire cas prévu par la théorie.
+La grille se comporte en O(n) pour les paires et en O(1) pour les k plus proches tant que les objets sont bien répartis. En amas, sa pente pour les k plus proches monte à 0,67, ce qui l'éloigne du O(1). Cette pente vient des requêtes tirées entre les amas (partie 8.3), car dans un amas le nombre de tests reste presque constant, de 56 à 69 entre 2 000 et 100 000 objets.
 
 Le quadtree reste proche du O(n log n) pour les paires, un peu au-dessus en amas (1,2). Pour les k plus proches, il fait moins bien que prévu, avec une pente de 0,33 à 0,43 alors qu'un vrai O(log n) donnerait environ 0,1. La partie 9 propose une explication.
 
@@ -317,11 +326,11 @@ Pour les requêtes de zone, la pente théorique vaut 1 et non 0. Le monde grandi
 
 La grille gagne quand les objets sont bien répartis parce que son travail est très simple. Une division donne la case, puis on lit un tableau contigu, sans récursion ni pointeurs à suivre. Le quadtree doit descendre plusieurs niveaux, ce qui lui coûte un facteur 2 à 5 pour le même résultat.
 
-En amas, la grille souffre de sa taille de case unique, choisie pour la densité moyenne. Dans un amas beaucoup plus dense, les cases sont surchargées et on retombe sur de la force brute locale, tandis que les cases du vide ne servent à rien. Réduire la taille des cases rendrait la grille énorme dans le vide, si bien qu'aucun réglage unique ne convient partout.
+En amas, la grille ne souffre pas là où sont les objets. Sa taille de case est choisie pour la densité moyenne, mais une requête faite dans un amas ne regarde qu'une soixantaine d'objets. Elle souffre en revanche des grandes zones vides. Une requête qui part du vide doit parcourir beaucoup de cases vides, puis examiner tout un morceau d'amas une fois qu'elle l'a atteint.
 
-Le quadtree résiste mieux aux amas parce qu'il ne découpe que là où il y a du monde. Ses feuilles sont petites là où les objets sont nombreux, et il ne crée presque rien dans le vide. Son coût dépend du nombre d'objets plus que de leur répartition.
+Le quadtree résiste mieux aux zones vides parce qu'il ne découpe que là où il y a du monde. Un grand carré vide est éliminé d'un coup, alors que la grille en parcourt toutes les cases. Son coût dépend du nombre d'objets plus que de leur répartition.
 
-Son point faible vient probablement des objets à cheval sur les lignes de coupe. Avec la règle du plus petit carré qui contient entièrement l'objet, un tel objet ne peut pas descendre et reste dans un grand carré proche de la racine. Or ces grands carrés touchent presque toutes les zones de requête, donc ces objets sont examinés à chaque fois, même quand ils sont loin. Plus N grandit, plus il y a de lignes de coupe et d'objets coincés en haut de l'arbre. C'est à mon avis la cause la plus vraisemblable de la pente de 0,33 à 0,43 pour les k plus proches, au lieu de 0,1. Le phénomène se voit dans la démo Unity, où quelques losanges violets apparaissent loin de la souris. Pour le confirmer, il faudrait mesurer quelle part des objets reste dans les premiers niveaux de l'arbre, ou comparer avec un loose quadtree, qui n'a pas ce défaut (partie 12).
+Son point faible vient probablement des objets à cheval sur les lignes de coupe. Avec la règle du plus petit carré qui contient entièrement l'objet, un tel objet ne peut pas descendre et reste dans un grand carré proche de la racine. Or ces grands carrés touchent presque toutes les zones de requête, donc ces objets sont examinés à chaque fois, même quand ils sont loin. Plus N grandit, plus il y a de lignes de coupe et d'objets coincés en haut de l'arbre. C'est à mon avis la cause la plus vraisemblable de la pente de 0,33 à 0,43 pour les k plus proches, au lieu de 0,1. La mesure faite dans les amas va dans ce sens, puisque le quadtree y examine 117 objets par requête à 2 000 objets et 665 à 100 000, alors que la grille reste autour de 60. Le phénomène se voit dans la démo Unity, où quelques losanges violets apparaissent loin de la souris. Pour le confirmer, il faudrait mesurer quelle part des objets reste dans les premiers niveaux de l'arbre, ou comparer avec un loose quadtree, qui n'a pas ce défaut (partie 12).
 
 Les très gros objets gênent les deux structures. Dans la grille, chacun occupe des dizaines de cases, et dans le quadtree, ils restent en haut de l'arbre. Sur les paires à 20 000 objets, le surcoût va de ×1,7 à ×5, en partie parce que ces scènes contiennent aussi beaucoup plus de collisions. C'est le seul cas où le quadtree passe devant la grille sur les paires, la grille payant à la fois les amas et les gros objets.
 
@@ -329,15 +338,15 @@ Les très gros objets gênent les deux structures. Dans la grille, chacun occupe
 
 ## 10. Recommandations par type de jeu
 
-Deux questions guident le choix : les objets sont-ils bien répartis ou regroupés, et bougent-ils tous à chaque image ?
+Trois questions guident le choix : les objets sont-ils bien répartis ou regroupés, bougent-ils tous à chaque image, et d'où partent les requêtes ?
 
 | Type de jeu | Caractéristiques | Recommandation | Pourquoi |
 | --- | --- | --- | --- |
 | Petit jeu, puzzle, jeu de plateau | Moins de quelques centaines d'objets | Force brute | À 500 objets, toutes les paires prennent environ 0,1 ms. Une structure ajouterait de la complexité pour rien. |
 | Shoot'em up, bullet hell | Des milliers de projectiles de taille proche, répartis sur tout l'écran, qui bougent tous | Grille uniforme | Répartition uniforme, tailles homogènes et reconstruction à chaque image correspondent au cas idéal de la grille. Elle reconstruit 5 fois plus vite que le quadtree et trouve les paires 2 à 3 fois plus vite. |
 | Jeu de foule, particules, boids | Beaucoup d'objets identiques, dynamiques, densité assez régulière | Grille uniforme | Mêmes raisons, et la recherche des voisins proches est en O(1). |
-| Jeu de stratégie (RTS) | Unités regroupées en armées, sélection au rectangle, beaucoup de requêtes "ennemi le plus proche" | Quadtree | Les armées forment des amas, où le quadtree est 12 fois plus rapide sur les k plus proches. Les requêtes rectangle restent très rapides. |
-| Tower defense | Les ennemis suivent des chemins et forment donc des amas, les tourelles cherchent la cible la plus proche | Quadtree | Beaucoup de recherches des plus proches sur des objets regroupés. |
+| Jeu de stratégie (RTS) | Unités regroupées en armées, sélection au rectangle, chaque unité cherche l'ennemi le plus proche | Grille uniforme | Les requêtes partent des unités, donc des amas, où la grille est 4 à 6 fois plus rapide que le quadtree pour les plus proches. Elle est aussi un peu plus rapide sur les requêtes rectangle. |
+| IA qui cherche une cible ou une ressource lointaine | Un personnage isolé dans une grande zone vide cherche l'objet le plus proche | Quadtree | Quand la requête part du vide, le quadtree est environ 10 fois plus rapide que la grille. |
 | Monde ouvert, MMO | Monde immense, villes très denses et grandes zones vides, beaucoup d'objets immobiles | Quadtree pour le décor statique | Il est construit une seule fois, ne gaspille pas de mémoire dans le vide et s'adapte aux villes. Pour les personnages qui bougent, une grille séparée ou un spatial hash est souvent plus adapté. |
 | Jeu de physique avec objets de tailles très différentes | Petits débris et gros rochers mélangés | Quadtree, ou mieux un BVH | En amas avec tailles variables, le quadtree est légèrement devant. Un BVH, qui regroupe les objets plutôt que l'espace, serait encore plus adapté. |
 
@@ -371,7 +380,7 @@ D'autres arbres seraient intéressants à comparer. Le kd-tree (Bentley, 1975) c
 
 Les bonus du sujet n'ont pas été réalisés. Il s'agit de Sweep and Prune (Cohen et al., 1995), qui trie les boîtes selon un axe et profite de ce que l'ordre change peu d'une image à l'autre, du BVH dynamique, modifié objet par objet au lieu d'être reconstruit, de la version parallèle (Jobs et Burst dans Unity, ou construction sur GPU comme chez Karras, 2012), et de la 3D.
 
-Enfin, tout a été mesuré sur une seule machine. Les nombres de tests sont reproductibles partout, mais les temps varieraient d'un PC à l'autre. Chaque configuration utilise une seule scène (une seule graine), et les 7 répétitions ne mesurent que la stabilité du chronomètre, pas la variation d'une scène à l'autre, d'où l'absence de barres d'erreur sur les graphiques. Les requêtes sont aussi tirées uniformément dans le monde, y compris dans les scènes en amas où beaucoup tombent dans le vide, alors qu'un vrai jeu ferait plutôt ses requêtes là où il y a de l'action.
+Enfin, tout a été mesuré sur une seule machine. Les nombres de tests sont reproductibles partout, mais les temps varieraient d'un PC à l'autre. Chaque configuration utilise une seule scène (une seule graine), et les 7 répétitions ne mesurent que la stabilité du chronomètre, pas la variation d'une scène à l'autre, d'où l'absence de barres d'erreur sur les graphiques. Par ailleurs, dans le banc principal, les requêtes sont tirées uniformément dans le monde. La partie 8.3 montre que cela change le résultat des plus proches voisins en amas, et il faudrait donc mesurer chaque opération avec des requêtes placées comme dans le jeu visé.
 
 ---
 
@@ -379,9 +388,9 @@ Enfin, tout a été mesuré sur une seule machine. Les nombres de tests sont rep
 
 La force brute dépasse le budget d'une image dès quelques milliers d'objets, alors que la grille et le quadtree traitent 100 000 objets en quelques millisecondes, avec exactement les mêmes réponses. Les mesures suivent la théorie, avec du O(n²) pour la force brute et presque du O(n) pour les deux structures.
 
-Aucune structure ne gagne partout. La grille est la plus rapide et la moins chère à reconstruire quand les objets sont bien répartis et de taille semblable, mais elle perd son avantage dès qu'ils se regroupent. Le quadtree est plus lent à construire, mais il s'adapte à la répartition et devient nettement meilleur pour les plus proches voisins en amas.
+Aucune structure ne gagne partout. La grille est la plus rapide et la moins chère à reconstruire dans la plupart des cas, y compris pour les requêtes faites dans un amas. Elle perd son avantage quand une requête part d'une grande zone vide. Le quadtree est plus lent à construire, mais il élimine le vide d'un coup et devient alors nettement meilleur pour les plus proches voisins.
 
-Le choix dépend donc d'abord de la scène. Pour une scène dynamique et homogène, je prendrais la grille, pour une scène regroupée ou imprévisible, l'arbre, et pour une petite scène, la force brute.
+Le choix dépend donc de la scène et de l'endroit d'où partent les requêtes. Pour une scène dynamique, ou des requêtes faites près des objets, je prendrais la grille. Pour un monde avec de grandes zones vides et des requêtes qui en partent, je prendrais le quadtree, et pour une petite scène, la force brute.
 
 ---
 
@@ -398,6 +407,9 @@ dotnet run -c Release --project dotnet/SpatialBench -- full
 
 # 3. Faire les graphiques à partir du CSV le plus récent
 python tools/plot_results.py
+
+# 4. Mesure complémentaire : plus proches voisins dans un amas ou depuis le vide
+dotnet run -c Release --project dotnet/SpatialBench -- knn-amas
 ```
 
 Pour la visualisation, ouvrir le dossier `unity/` depuis Unity Hub (Add project from disk), puis appuyer sur Play.

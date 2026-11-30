@@ -51,6 +51,12 @@ Banc de test complet (pour le rapport : jusqu'à 100 000 objets, plus de répét
 dotnet run -c Release --project dotnet/SpatialBench -- full
 ```
 
+Mesure complémentaire des plus proches voisins en amas, avec une requête faite dans un amas ou depuis le vide (affichée dans la console) :
+
+```bash
+dotnet run -c Release --project dotnet/SpatialBench -- knn-amas
+```
+
 Toujours mesurer en `-c Release`, PC branché sur secteur, sans programme lourd ouvert.
 
 ### Ce que mesure le banc de test

@@ -9,6 +9,7 @@ namespace SpatialBench;
 /// Point d'entrée du banc de test.
 ///   dotnet run -c Release --project dotnet/SpatialBench -- quick   (quelques secondes, pour vérifier)
 ///   dotnet run -c Release --project dotnet/SpatialBench -- full    (matrice complète, pour le rapport)
+///   dotnet run -c Release --project dotnet/SpatialBench -- knn-amas (plus proches voisins : requête dans un amas ou non)
 /// </summary>
 static class Program
 {
@@ -19,16 +20,23 @@ static class Program
         Console.OutputEncoding = Encoding.UTF8;
 
         string mode = args.Length > 0 ? args[0].ToLowerInvariant() : "quick";
+
+#if DEBUG
+        Console.WriteLine("Attention : compilé en Debug, les temps ne sont pas représentatifs. Relance avec -c Release.");
+#endif
+
+        if (mode == "knn-amas")
+        {
+            KnnPlacementCheck.Run();
+            return 0;
+        }
+
         BenchProfile profile = BenchProfile.FromName(mode);
         if (profile == null)
         {
-            Console.Error.WriteLine("Usage : dotnet run -c Release --project dotnet/SpatialBench -- [quick|full]");
+            Console.Error.WriteLine("Usage : dotnet run -c Release --project dotnet/SpatialBench -- [quick|full|knn-amas]");
             return 1;
         }
-
-#if DEBUG
-        Console.WriteLine("ATTENTION : compilé en Debug, les temps ne sont PAS représentatifs. Relance avec -c Release.");
-#endif
 
         string root = MachineInfo.FindRepoRoot();
         MachineInfo machine = MachineInfo.Collect(root);
