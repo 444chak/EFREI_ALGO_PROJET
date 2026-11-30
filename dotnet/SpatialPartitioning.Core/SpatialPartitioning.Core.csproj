@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Ce projet ne contient AUCUN fichier source à lui :
+    il compile les fichiers du Core qui vivent dans le projet Unity
+    (unity/Assets/Scripts/Core). Il n'existe donc qu'une seule copie du code,
+    utilisée à la fois par Unity, par le banc de test et par les tests.
+  -->
+  <PropertyGroup>
+    <!-- Même "niveau" de bibliothèque standard que Unity -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <!-- Unity compile en C# 9 : on s'impose la même version pour rester compatible -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Spatial</RootNamespace>
+    <AssemblyName>SpatialPartitioning.Core</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\unity\Assets\Scripts\Core\**\*.cs" />
+  </ItemGroup>
+
+</Project>

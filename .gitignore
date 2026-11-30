@@ -1,0 +1,32 @@
+# ---------- Unity (tout ce que Unity régénère tout seul) ----------
+/unity/[Ll]ibrary/
+/unity/[Tt]emp/
+/unity/[Oo]bj/
+/unity/[Bb]uild/
+/unity/[Bb]uilds/
+/unity/[Ll]ogs/
+/unity/[Uu]ser[Ss]ettings/
+/unity/[Mm]emoryCaptures/
+/unity/*.csproj
+/unity/*.sln
+/unity/*.slnx
+/unity/.vs/
+/unity/.idea/
+/unity/.vscode/
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-buildid.txt
+
+# ---------- .NET ----------
+bin/
+obj/
+.vs/
+.idea/
+*.user
+TestResults/
+
+# ---------- Python (analyse) ----------
+__pycache__/
+.venv/

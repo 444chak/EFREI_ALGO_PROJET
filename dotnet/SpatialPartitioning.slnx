@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="SpatialPartitioning.Core/SpatialPartitioning.Core.csproj" />
+  <Project Path="SpatialBench/SpatialBench.csproj" />
+  <Project Path="SpatialTests/SpatialTests.csproj" />
+</Solution>
